@@ -1,39 +1,63 @@
 {
   "name": "n8n-nodes-cpfhub",
-  "version": "1.0.0",
-  "description": "Official CPFHub.io node for n8n — Brazilian CPF lookup API.",
+  "version": "2.0.0",
+  "description": "Official CPFHub.io n8n node: Brazilian CPF lookup (name, gender, birth date) and real-time Receita Federal check (situação cadastral, death year).",
+  "license": "MIT",
+  "homepage": "https://github.com/cpfhub/n8n-nodes-cpfhub",
   "keywords": [
     "n8n-community-node-package",
+    "n8n",
     "cpf",
-    "cpfhub",
+    "cpf-api",
+    "consulta-cpf",
+    "situacao-cadastral",
+    "receita-federal",
+    "brazil",
     "brasil",
-    "receita-federal"
+    "cpfhub"
   ],
-  "homepage": "https://cpfhub.io",
+  "author": {
+    "name": "CPFHub.io",
+    "email": "suporte@cpfhub.io"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/cpfhub/n8n-nodes-cpfhub"
+    "url": "git+https://github.com/cpfhub/n8n-nodes-cpfhub.git"
   },
-  "license": "MIT",
-  "main": "dist/nodes/CPFHub/CPFHub.node.js",
   "scripts": {
-    "build": "tsc",
-    "prepublishOnly": "npm run build"
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "test": "npm run build && node --test test/node.test.js",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/tsconfig.tsbuildinfo",
+    "!dist/**/*.map"
   ],
   "n8n": {
     "n8nNodesApiVersion": 1,
+    "strict": true,
     "credentials": [
       "dist/credentials/CPFHubApi.credentials.js"
     ],
     "nodes": [
-      "dist/nodes/CPFHub/CPFHub.node.js"
+      "dist/nodes/CpfHub/CpfHub.node.js"
     ]
   },
   "devDependencies": {
-    "n8n-workflow": "latest",
-    "typescript": "^5.0.0"
+    "@n8n/node-cli": "*",
+    "eslint": "9.32.0",
+    "n8n-workflow": "*",
+    "prettier": "3.6.2",
+    "release-it": "^21.1.0",
+    "typescript": "5.9.2"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
   }
 }

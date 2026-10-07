@@ -1,402 +1,77 @@
-# n8n-nodes-cpfhub
+# n8n-nodes-cpfhub: Brazilian CPF lookup for n8n
 
-🇺🇸 **English** | [🇧🇷 Português](#português)
+🇺🇸 English · [🇧🇷 Português](#-português)
 
-**Official CPFHub.io node for [n8n](https://n8n.io) — Brazilian CPF Lookup API**
+[![npm](https://img.shields.io/npm/v/n8n-nodes-cpfhub)](https://www.npmjs.com/package/n8n-nodes-cpfhub)
+[![CI](https://github.com/cpfhub/n8n-nodes-cpfhub/actions/workflows/ci.yml/badge.svg)](https://github.com/cpfhub/n8n-nodes-cpfhub/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[![npm version](https://img.shields.io/npm/v/n8n-nodes-cpfhub)](https://www.npmjs.com/package/n8n-nodes-cpfhub)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+Official [n8n](https://n8n.io) community node for [CPFHub.io](https://www.cpfhub.io). Look up a Brazilian CPF or check its **situação cadastral at Receita Federal in real time**, inside any n8n workflow. The node can also be used as a tool by n8n AI Agents.
 
----
-
-## What is CPFHub.io?
-
-CPFHub.io is a REST API that returns name, gender, and date of birth from any Brazilian CPF number — in ~300ms, with 99.9% uptime and full LGPD compliance.
-
-Use this node to add CPF lookup and identity enrichment to any n8n workflow — without writing code.
-
-**10M+ CPFs queried · 1,300+ active companies · 99.9% uptime**
-
----
-
-## Installation
-
-**Via n8n UI (recommended):**
-
-1. Open your n8n instance
-2. Go to **Settings → Community Nodes**
-3. Click **Install**
-4. Enter `n8n-nodes-cpfhub`
-5. Click **Install**
-
-**Via npm (self-hosted):**
-
-```bash
-npm install n8n-nodes-cpfhub
-```
-
----
-
-## curl Example
-
-```bash
-curl -X GET "https://api.cpfhub.io/cpf/12345678909" \\
-  -H "x-api-key: YOUR_API_KEY"
-```
-
-**Response:**
-
-```json
-{
-  "success": true,
-  "data": {
-    "cpf": "12345678909",
-    "name": "Fulano de Tal",
-    "nameUpper": "FULANO DE TAL",
-    "gender": "M",
-    "birthDate": "15/06/1990",
-    "day": 15,
-    "month": 6,
-    "year": 1990
-  }
-}
-```
-
----
-
-## Credentials Setup
-
-1. In n8n, go to **Credentials → New**
-2. Search for **CPFHub API**
-3. Paste your API key in the **API Key** field
-4. Click **Save**
-
-Get your free API key at [app.cpfhub.io](https://app.cpfhub.io) — no credit card required.
-
----
+**6,000+ companies · 30M+ CPFs · Free plan: 50 credits/month, no credit card**
 
 ## Operations
 
-### CPF — Lookup
+| Operation | Endpoint | Output | Cost |
+|---|---|---|---|
+| **Simple Lookup** | `GET /cpf/{cpf}` | name, gender, birth date (about 150 ms typical, not an SLA) | 1 credit per CPF found; not found is free |
+| **Real-Time Lookup (Receita Federal)** | `POST /cpf/realtime` | name, birth date, `situation`, `deathYear`, proof fields when available (about 1 s typical, not an SLA) | 1.5 credits, success only |
+| **Get Quota** | `GET /quota` | plan, remaining and used credits | free |
 
-Looks up a CPF number and returns the associated identity data.
+- `situation`: `REGULAR`, `PENDENTE DE REGULARIZAÇÃO`, `SUSPENSA`, `CANCELADA`, `NULA` or `TITULAR FALECIDO`.
+- `deathYear` is always present, as an integer or `null`. `null` is **not** proof of life.
+- Optional proof fields: `emissionDate`, `emissionTime`, `controlCode`, `validationUrl`, `validationHtmlUrl`.
 
-| Field | Description |
-|-------|-------------|
-| **CPF** | The CPF number to look up (with or without formatting) |
+## Install
 
-#### Output fields
+n8n → **Settings → Community Nodes → Install** → `n8n-nodes-cpfhub`.
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `cpf` | String | CPF number (digits only) |
-| `name` | String | Full name — `"Fulano de Tal"` |
-| `nameUpper` | String | Full name in uppercase |
-| `gender` | String | `"M"` or `"F"` |
-| `birthDate` | String | Date of birth — `"DD/MM/YYYY"` |
-| `day` | Number | Birth day |
-| `month` | Number | Birth month |
-| `year` | Number | Birth year |
+## Credentials
 
----
+Create a free account at [app.cpfhub.io](https://app.cpfhub.io) (50 credits/month, no card), copy your API key and paste it into the **CPFHub API** credential. The node sends it in the `x-api-key` header. The credential test calls `GET /quota`, which costs nothing.
 
-## Example Workflows
+## Example workflows
 
-Check the `examples/` directory for sample usage:
+- **Sign-up check:** Webhook → CPFHub *Simple Lookup* → IF name matches → continue / flag.
+- **Payout guard:** CPFHub *Real-Time Lookup* → IF `situation` is not `REGULAR` → hold and notify.
+- **Spreadsheet clean-up:** Google Sheets → Loop → CPFHub *Simple Lookup* → write name and birth date back. For more than a few hundred CPFs, use the REST bulk endpoint (`POST /cpf/bulk`, up to 10,000 CPFs) with the HTTP Request node.
 
-- [simple_lookup_workflow.json](examples/simple_lookup_workflow.json)
+## Notes
 
-### Onboarding validation
+- Real-time lookups take about 1 s, and the node waits up to 60 s. Default rate limits per key: 5/min for real time, 30/min for the simple lookup. On `429` the error shows the `Retry-After` seconds.
+- The node never retries a call by itself. `422` (e.g. birth date mismatch), `429`, `502` and `503` are not billed. A real-time call that times out may already have been billed, so don't loop it blindly.
+- Errors show the HTTP status, the API message (in Portuguese) and whether the call was billed. With **Continue On Fail**, failed items output `error`, `status` and `description`.
+- Upgrading from 1.x: existing workflows keep working (the default operation is Simple Lookup). Version 1.0.0 called a wrong URL and never worked.
 
-```
-Webhook (receives CPF)
-  → CPFHub (Lookup CPF)
-  → IF (name matches form input?)
-      → True: Send welcome email
-      → False: Flag for manual review
-```
+## Pricing
 
-### E-commerce fraud prevention
+Free: 50 credits/month, no card (SLA 95%). Pro: monthly credit tiers, e.g. R$ 149/month for 1,000 credits (SLA 99%). Corporate: custom (SLA 99.9%). Simple lookup = 1 credit, real time = 1.5 credits. [cpfhub.io/precos](https://www.cpfhub.io/precos)
 
-```
-WooCommerce / Shopify (new order trigger)
-  → CPFHub (Lookup CPF from billing data)
-  → IF (CPF valid and name matches?)
-      → True: Approve order
-      → False: Hold order + notify team on Slack
+## Development
+
+```bash
+npm install
+npm run lint
+npm test     # builds and runs unit tests with mocked HTTP (no credits)
+npm run dev  # starts a local n8n with the node loaded
 ```
 
-### KYC pipeline with CRM sync
+[Docs](https://www.cpfhub.io/documentacao) · [Real-time docs](https://www.cpfhub.io/documentacao/referencia/cpf-tempo-real) · [Pricing](https://www.cpfhub.io/precos) · [n8n community nodes](https://docs.n8n.io/integrations/community-nodes/) · [Changelog](CHANGELOG.md) · suporte@cpfhub.io
 
-```
-Form submission (Typeform / Tally)
-  → CPFHub (Lookup CPF)
-  → HubSpot (Create or update contact with verified name)
-  → Send confirmation email via Gmail
-```
-
----
-
-## Error Handling
-
-The node throws descriptive errors for each HTTP status:
-
-| Code | Meaning |
-|------|---------|
-| `400` | Invalid CPF format |
-| `401` | Invalid or missing API key |
-| `404` | CPF not found |
-| `429` | Rate limit exceeded — retry after a few seconds |
-| `500` | CPFHub server error |
-| `503` | Service temporarily unavailable |
-
-Enable **Continue On Fail** in the node settings to handle errors gracefully in your workflow.
-
----
-
-## Rate Limits
-
-| Plan | Limit |
-|------|-------|
-| Free | 1 request every 2 seconds · 50 requests/month |
-| Pro | 1 request per second · 1,000 requests/month |
-| Corporate | Custom |
-
----
-
-## Plans & Pricing
-
-| Plan | Price | Included | Extra |
-|------|-------|----------|-------|
-| **Free** | R$ 0/month | 50 lookups | — |
-| **Pro** | R$ 149/month | 1,000 lookups | R$ 0,15/lookup |
-| **Corporate** | Custom | Custom | Custom |
-
-[View full pricing at cpfhub.io →](https://cpfhub.io#pricing)
-
----
-
-## Compatibility
-
-- n8n `1.0.0` and above
-- Self-hosted and n8n Cloud
-
----
-
-## Links
-
-- [Documentation](https://cpfhub.io/documentacao)
-- [npm Package](https://www.npmjs.com/package/n8n-nodes-cpfhub)
-- [Dashboard](https://app.cpfhub.io)
-- [Status Page](https://app.cpfhub.io/status)
-- [n8n Community Nodes docs](https://docs.n8n.io/integrations/community-nodes/)
-- [LGPD Compliance](https://cpfhub.io/lgpd)
-- [OpenAPI Specification](https://github.com/cpfhub/cpfhub-openapi/blob/main/openapi.yaml)
-- [MCP Server (AI Agents)](https://github.com/cpfhub/cpfhub-mcp)
-
----
+CPFHub does not offer CNPJ, address, mother's name, reverse (name → CPF) lookup or biometrics.
 
 ## License
 
-MIT © [CPFHub.io](https://cpfhub.io)
+MIT
 
 ---
 
-# Português
+## 🇧🇷 Português
 
-[🇺🇸 English](#n8n-nodes-cpfhub) | 🇧🇷 **Português**
+Node oficial da CPFHub.io para o n8n:
 
-**Node oficial do CPFHub.io para [n8n](https://n8n.io) — API de Consulta de CPF Brasileiro**
+- **Consulta Simples:** nome, gênero e data de nascimento. Cerca de 150 ms (tempo típico, não é SLA). 1 crédito por CPF encontrado.
+- **Consulta em Tempo Real na Receita Federal:** situação cadastral, ano do óbito e comprovante. Cerca de 1 segundo (tempo típico, não é SLA). 1,5 crédito, só quando dá certo. Exige a data de nascimento.
+- **Saldo:** plano e créditos (não consome crédito).
 
----
-
-## O que é o CPFHub.io?
-
-O CPFHub.io é uma API REST que retorna nome, gênero e data de nascimento de qualquer CPF brasileiro — em ~300ms, com 99,9% de uptime e total conformidade com a LGPD.
-
-Use este node para adicionar consulta de CPF e enriquecimento de identidade a qualquer workflow n8n — sem escrever código.
-
-**10M+ CPFs consultados · 1.300+ empresas ativas · 99,9% uptime**
-
----
-
-## Instalação
-
-**Via interface do n8n (recomendado):**
-
-1. Abra sua instância do n8n
-2. Vá em **Settings → Community Nodes**
-3. Clique em **Install**
-4. Digite `n8n-nodes-cpfhub`
-5. Clique em **Install**
-
-**Via npm (self-hosted):**
-
-```bash
-npm install n8n-nodes-cpfhub
-```
-
----
-
-## Exemplo curl
-
-```bash
-curl -X GET "https://api.cpfhub.io/cpf/12345678909" \\
-  -H "x-api-key: SUA_CHAVE_DE_API"
-```
-
-**Resposta:**
-
-```json
-{
-  "success": true,
-  "data": {
-    "cpf": "12345678909",
-    "name": "Fulano de Tal",
-    "nameUpper": "FULANO DE TAL",
-    "gender": "M",
-    "birthDate": "15/06/1990",
-    "day": 15,
-    "month": 6,
-    "year": 1990
-  }
-}
-```
-
----
-
-## Configuração de Credenciais
-
-1. No n8n, vá em **Credentials → New**
-2. Pesquise por **CPFHub API**
-3. Cole sua chave de API no campo **API Key**
-4. Clique em **Save**
-
-Obtenha sua chave de API gratuita em [app.cpfhub.io](https://app.cpfhub.io) — sem cartão de crédito.
-
----
-
-## Operações
-
-### CPF — Consulta
-
-Consulta um CPF e retorna os dados de identidade associados.
-
-| Campo | Descrição |
-|-------|----------|
-| **CPF** | O número do CPF a ser consultado (com ou sem formatação) |
-
-#### Campos de saída
-
-| Campo | Tipo | Descrição |
-|-------|------|----------|
-| `cpf` | String | CPF (apenas dígitos) |
-| `name` | String | Nome completo — `"Fulano de Tal"` |
-| `nameUpper` | String | Nome completo em maiúsculas |
-| `gender` | String | `"M"` ou `"F"` |
-| `birthDate` | String | Data de nascimento — `"DD/MM/YYYY"` |
-| `day` | Number | Dia de nascimento |
-| `month` | Number | Mês de nascimento |
-| `year` | Number | Ano de nascimento |
-
----
-
-## Exemplos de Workflows
-
-Veja o diretório `examples/` para exemplos de uso:
-
-- [simple_lookup_workflow.json](examples/simple_lookup_workflow.json)
-
-### Validação de onboarding
-
-```
-Webhook (recebe CPF)
-  → CPFHub (Consulta CPF)
-  → IF (nome corresponde ao formulário?)
-      → Sim: Enviar e-mail de boas-vindas
-      → Não: Sinalizar para revisão manual
-```
-
-### Prevenção de fraude em e-commerce
-
-```
-WooCommerce / Shopify (novo pedido)
-  → CPFHub (Consulta CPF do comprador)
-  → IF (CPF válido e nome corresponde?)
-      → Sim: Aprovar pedido
-      → Não: Segurar pedido + notificar equipe no Slack
-```
-
-### Pipeline KYC com sincronização de CRM
-
-```
-Envio de formulário (Typeform / Tally)
-  → CPFHub (Consulta CPF)
-  → HubSpot (Criar ou atualizar contato com nome verificado)
-  → Enviar e-mail de confirmação via Gmail
-```
-
----
-
-## Tratamento de Erros
-
-O node lança erros descritivos para cada status HTTP:
-
-| Código | Significado |
-|--------|-------------|
-| `400` | Formato de CPF inválido |
-| `401` | Chave de API inválida ou ausente |
-| `404` | CPF não encontrado |
-| `429` | Limite de requisições excedido — tente novamente em alguns segundos |
-| `500` | Erro no servidor CPFHub |
-| `503` | Serviço temporariamente indisponível |
-
-Ative **Continue On Fail** nas configurações do node para tratar erros de forma elegante no seu workflow.
-
----
-
-## Limites de Requisição
-
-| Plano | Limite |
-|-------|--------|
-| Gratuito | 1 requisição a cada 2 segundos · 50 requisições/mês |
-| Pro | 1 requisição por segundo · 1.000 requisições/mês |
-| Corporativo | Personalizado |
-
----
-
-## Planos e Preços
-
-| Plano | Preço | Incluído | Extra |
-|-------|-------|----------|-------|
-| **Gratuito** | R$ 0/mês | 50 consultas | — |
-| **Pro** | R$ 149/mês | 1.000 consultas | R$ 0,15/consulta |
-| **Corporativo** | Personalizado | Personalizado | Personalizado |
-
-[Ver preços completos em cpfhub.io →](https://cpfhub.io#pricing)
-
----
-
-## Compatibilidade
-
-- n8n `1.0.0` e superior
-- Self-hosted e n8n Cloud
-
----
-
-## Links
-
-- [Documentação](https://cpfhub.io/documentacao)
-- [Pacote npm](https://www.npmjs.com/package/n8n-nodes-cpfhub)
-- [Dashboard](https://app.cpfhub.io)
-- [Página de Status](https://app.cpfhub.io/status)
-- [Docs de Community Nodes do n8n](https://docs.n8n.io/integrations/community-nodes/)
-- [Conformidade LGPD](https://cpfhub.io/lgpd)
-- [Especificação OpenAPI](https://github.com/cpfhub/cpfhub-openapi/blob/main/openapi.yaml)
-- [Servidor MCP (Agentes de IA)](https://github.com/cpfhub/cpfhub-mcp)
-
----
-
-## Licença
-
-MIT © [CPFHub.io](https://cpfhub.io)
+Instale em *Settings → Community Nodes* com o nome `n8n-nodes-cpfhub`. Plano grátis com 50 créditos por mês, sem cartão: [app.cpfhub.io](https://app.cpfhub.io).
