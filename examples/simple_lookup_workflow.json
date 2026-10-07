@@ -1,26 +1,39 @@
 {
+  "name": "CPFHub: simple lookup and real-time Receita Federal check",
   "nodes": [
     {
       "parameters": {},
-      "name": "Start",
-      "type": "n8n-nodes-base.start",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [
-        250,
-        300
-      ]
+      "position": [0, 0]
     },
     {
       "parameters": {
-        "cpf": "00000000000"
+        "operation": "lookup",
+        "cpf": "123.456.789-09"
       },
-      "name": "CPFHub",
-      "type": "n8n-nodes-cpfhub.cpfhub",
+      "name": "CPFHub Simple Lookup",
+      "type": "n8n-nodes-cpfhub.cpfHub",
       "typeVersion": 1,
-      "position": [
-        450,
-        300
-      ],
+      "position": [220, 0],
+      "credentials": {
+        "cpfhubApi": {
+          "id": "1",
+          "name": "CPFHub API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "realtime",
+        "cpf": "={{ $json.cpf }}",
+        "birthDate": "={{ $json.birthDate }}"
+      },
+      "name": "CPFHub Real-Time Lookup",
+      "type": "n8n-nodes-cpfhub.cpfHub",
+      "typeVersion": 1,
+      "position": [440, 0],
       "credentials": {
         "cpfhubApi": {
           "id": "1",
@@ -30,16 +43,11 @@
     }
   ],
   "connections": {
-    "Start": {
-      "main": [
-        [
-          {
-            "node": "CPFHub",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "When clicking 'Execute workflow'": {
+      "main": [[{ "node": "CPFHub Simple Lookup", "type": "main", "index": 0 }]]
+    },
+    "CPFHub Simple Lookup": {
+      "main": [[{ "node": "CPFHub Real-Time Lookup", "type": "main", "index": 0 }]]
     }
   }
 }
