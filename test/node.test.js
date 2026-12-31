@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { CpfHub } = (() => {
 	const m = require('../dist/nodes/CpfHub/CpfHub.node.js');
-	return { CpfHub: m.CPFHub };
+	return { CpfHub: m.CpfHub };
 })();
 const { CPFHubApi } = require('../dist/credentials/CPFHubApi.credentials.js');
 

@@ -55,7 +55,7 @@ export function apiErrorMessage(body: unknown, status: number): string {
 	return `CPFHub API returned HTTP ${status}`;
 }
 
-export class CPFHub implements INodeType {
+export class CpfHub implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'CPFHub',
 		name: 'cpfHub',

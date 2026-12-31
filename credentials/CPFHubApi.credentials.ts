@@ -13,7 +13,7 @@ export class CPFHubApi implements ICredentialType {
 
 	icon: Icon = { light: 'file:../nodes/CpfHub/cpfhub.svg', dark: 'file:../nodes/CpfHub/cpfhub.dark.svg' };
 
-	documentationUrl = 'https://github.com/cpfhub/n8n-nodes-cpfhub?tab=readme-ov-file#credentials';
+	documentationUrl = 'https://github.com/CPFHub-io/n8n-nodes-cpfhub?tab=readme-ov-file#credentials';
 
 	properties: INodeProperties[] = [
 		{
