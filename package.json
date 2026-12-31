@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "description": "Official CPFHub.io n8n node: Brazilian CPF lookup (name, gender, birth date) and real-time Receita Federal check (situação cadastral, death year).",
   "license": "MIT",
-  "homepage": "https://github.com/cpfhub/n8n-nodes-cpfhub",
+  "homepage": "https://github.com/CPFHub-io/n8n-nodes-cpfhub",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
@@ -22,7 +22,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cpfhub/n8n-nodes-cpfhub.git"
+    "url": "git+https://github.com/CPFHub-io/n8n-nodes-cpfhub.git"
   },
   "scripts": {
     "build": "n8n-node build",

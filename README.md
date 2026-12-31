@@ -3,19 +3,19 @@
 🇺🇸 English · [🇧🇷 Português](#-português)
 
 [![npm](https://img.shields.io/npm/v/n8n-nodes-cpfhub)](https://www.npmjs.com/package/n8n-nodes-cpfhub)
-[![CI](https://github.com/cpfhub/n8n-nodes-cpfhub/actions/workflows/ci.yml/badge.svg)](https://github.com/cpfhub/n8n-nodes-cpfhub/actions)
+[![CI](https://github.com/CPFHub-io/n8n-nodes-cpfhub/actions/workflows/ci.yml/badge.svg)](https://github.com/CPFHub-io/n8n-nodes-cpfhub/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Official [n8n](https://n8n.io) community node for [CPFHub.io](https://www.cpfhub.io). Look up a Brazilian CPF or check its **situação cadastral at Receita Federal in real time**, inside any n8n workflow. The node can also be used as a tool by n8n AI Agents.
 
-**6,000+ companies · 30M+ CPFs · Free plan: 50 credits/month, no credit card**
+**10,000+ companies · 50M+ validations · Free plan: 50 credits/month, no credit card**
 
 ## Operations
 
 | Operation | Endpoint | Output | Cost |
 |---|---|---|---|
-| **Simple Lookup** | `GET /cpf/{cpf}` | name, gender, birth date (about 150 ms typical, not an SLA) | 1 credit per CPF found; not found is free |
-| **Real-Time Lookup (Receita Federal)** | `POST /cpf/realtime` | name, birth date, `situation`, `deathYear`, proof fields when available (about 1 s typical, not an SLA) | 1.5 credits, success only |
+| **Simple Lookup** | `GET /cpf/{cpf}` | name, gender, birth date | 1 credit per CPF found; not found is free |
+| **Real-Time Lookup (Receita Federal)** | `POST /cpf/realtime` | name, birth date, `situation`, `deathYear`, proof fields when available | 1.5 credits, success only |
 | **Get Quota** | `GET /quota` | plan, remaining and used credits | free |
 
 - `situation`: `REGULAR`, `PENDENTE DE REGULARIZAÇÃO`, `SUSPENSA`, `CANCELADA`, `NULA` or `TITULAR FALECIDO`.
@@ -25,6 +25,8 @@ Official [n8n](https://n8n.io) community node for [CPFHub.io](https://www.cpfhub
 ## Install
 
 n8n → **Settings → Community Nodes → Install** → `n8n-nodes-cpfhub`.
+
+> **The fixed version is not on npm yet.** The published 1.0.0 does not work. Until the release, use the n8n HTTP Request node with `GET https://api.cpfhub.io/cpf/{cpf}` and the `x-api-key` header.
 
 ## Credentials
 
@@ -38,7 +40,7 @@ Create a free account at [app.cpfhub.io](https://app.cpfhub.io) (50 credits/mont
 
 ## Notes
 
-- Real-time lookups take about 1 s, and the node waits up to 60 s. Default rate limits per key: 5/min for real time, 30/min for the simple lookup. On `429` the error shows the `Retry-After` seconds.
+- On real-time lookups, the node waits up to 60 s. Default rate limits per key: 5/min for real time, 30/min for the simple lookup. On `429` the error shows the `Retry-After` seconds.
 - The node never retries a call by itself. `422` (e.g. birth date mismatch), `429`, `502` and `503` are not billed. A real-time call that times out may already have been billed, so don't loop it blindly.
 - Errors show the HTTP status, the API message (in Portuguese) and whether the call was billed. With **Continue On Fail**, failed items output `error`, `status` and `description`.
 - Upgrading from 1.x: existing workflows keep working (the default operation is Simple Lookup). Version 1.0.0 called a wrong URL and never worked.
@@ -58,7 +60,7 @@ npm run dev  # starts a local n8n with the node loaded
 
 [Docs](https://www.cpfhub.io/documentacao) · [Real-time docs](https://www.cpfhub.io/documentacao/referencia/cpf-tempo-real) · [Pricing](https://www.cpfhub.io/precos) · [n8n community nodes](https://docs.n8n.io/integrations/community-nodes/) · [Changelog](CHANGELOG.md) · suporte@cpfhub.io
 
-CPFHub does not offer CNPJ, address, mother's name, reverse (name → CPF) lookup or biometrics.
+This package covers CPF only. For CNPJ lookup and identity verification, use the [REST API](https://www.cpfhub.io/en/documentation/getting-started) with the same key.
 
 ## License
 
@@ -70,8 +72,8 @@ MIT
 
 Node oficial da CPFHub.io para o n8n:
 
-- **Consulta Simples:** nome, gênero e data de nascimento. Cerca de 150 ms (tempo típico, não é SLA). 1 crédito por CPF encontrado.
-- **Consulta em Tempo Real na Receita Federal:** situação cadastral, ano do óbito e comprovante. Cerca de 1 segundo (tempo típico, não é SLA). 1,5 crédito, só quando dá certo. Exige a data de nascimento.
+- **Consulta Simples:** nome, gênero e data de nascimento. 1 crédito por CPF encontrado.
+- **Consulta em Tempo Real na Receita Federal:** situação cadastral, ano do óbito e comprovante. 1,5 crédito, só quando dá certo. Exige a data de nascimento.
 - **Saldo:** plano e créditos (não consome crédito).
 
 Instale em *Settings → Community Nodes* com o nome `n8n-nodes-cpfhub`. Plano grátis com 50 créditos por mês, sem cartão: [app.cpfhub.io](https://app.cpfhub.io).
