@@ -12,7 +12,7 @@ import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workf
 
 const BASE_URL = 'https://api.cpfhub.io';
 const TIMEOUT_MS = 30_000;
-/** Receita Federal answers in about 1 s, but it can take longer. */
+/** A real-time lookup can take tens of seconds. */
 const REALTIME_TIMEOUT_MS = 60_000;
 
 const NOT_BILLED: Record<number, string> = {
